@@ -5,8 +5,8 @@ pg.init()  # Initializes all pygame modules
 
 
 # Creating a main window for the game
-width = 320
-height = 480
+width = 1280
+height = 720
 screen = pg.display.set_mode((width, height))  # This creates the main window
 screen.fill("#ADD8E6")  # Filled the main window with the colour
 pg.display.set_caption("Brick Breaker")  # Overwrite the default name 
