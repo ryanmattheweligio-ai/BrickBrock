@@ -94,8 +94,8 @@ flag = True
 brick_group = pg.sprite.Group()  # Synonymous to creating a list that stores the brick object
 
 gap = 4  # The space between bricks
-for x in range(6):  # Create 2 horizontal bricks left alligned
-    for y in range(6):  # Create 6 vertical bricks
+for x in range(10):  # Create 2 horizontal bricks left alligned
+    for y in range(10):  # Create 6 vertical bricks
         brick = Brick((50 * x) + (gap * x), (20 * y) + (gap * y))
         brick_group.add(brick)
 
