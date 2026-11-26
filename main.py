@@ -54,7 +54,8 @@ class Paddle(pg.sprite.Sprite):
     def __init__(self):
         super().__init__()
         self.image = pg.image.load("../assets/paddle3.png")
-        self.rect = self.image.get_rect(midbottom=(160, 466))
+        self.image = pg.transform.scale(self.image, (180, 30)) 
+        self.rect = self.image.get_rect(midbottom=(640, 680))
         
 
     def movement(self):
@@ -70,7 +71,7 @@ class Paddle(pg.sprite.Sprite):
 class Brick(pg.sprite.Sprite):
     def __init__(self, x, y):
         super().__init__()
-        self.image = pg.Surface((50, 20))
+        self.image = pg.Surface((100, 30))
         self.image.fill("#ae4308")
         self.rect = self.image.get_rect()
         self.rect.topleft = [x, y]
@@ -93,7 +94,7 @@ flag = True
 
 brick_group = pg.sprite.Group()  # Synonymous to creating a list that stores the brick object
 
-gap = 4  # The space between bricks
+gap = 10  # The space between bricks
 for x in range(6):  # Create 2 horizontal bricks left alligned
     for y in range(6):  # Create 6 vertical bricks
         brick = Brick((50 * x) + (gap * x), (20 * y) + (gap * y))
