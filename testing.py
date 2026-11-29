@@ -251,7 +251,7 @@ while flag:
             screen.blit(heart_img, heart_img.get_rect(bottomleft=(i * 21, height)))
 
         score_text = score_font.render(f"Score: {score}", True, "black")
-        screen.blit(score_text, score_text.get_rect(topright=(width - 15, height - 10)))
+        screen.blit(score_text, score_text.get_rect(topright=(width - 15, 10)))
 
         for b in ball_group.sprites():
             if b.rect.top >= height:  # the ball fell off the bottom
