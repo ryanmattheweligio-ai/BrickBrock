@@ -95,7 +95,9 @@ class Paddle(pg.sprite.Sprite):
 # Create a brick object
 # Modifies the Color in any order so that it could appear in any brick
 colors = ["#ae4308", "#e63946", "#f4a261", "#2a9d8f", "#457b9d"]
-
+points = {
+    "#ae4308": 5,
+    "#e63946": 
 class Brick(pg.sprite.Sprite):
     def __init__(self, x, y):
         super().__init__()
