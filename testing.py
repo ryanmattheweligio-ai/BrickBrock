@@ -16,6 +16,7 @@ clock = pg.time.Clock()  # Controls the frame rate of the game
 # Stretch the background to fit the window size
 surface = pg.transform.scale(pg.image.load("../assets/background.jpg"), (width, height))
 heart_img = pg.image.load("../assets/heart.png")  # load once, not every frame
+score_font = pg.font.SysFont("Helvetica", 28)
 
 # Brick grid settings (10 x 10 = 100 bricks)
 gap = 4
@@ -248,7 +249,6 @@ while flag:
         for i in range(lives):
             screen.blit(heart_img, heart_img.get_rect(bottomleft=(i * 21, height)))
 
-        score_font = pg.font.SysFont("Helvetica", 28)
         score_text = score_font.render(f"Score: {score}", True, "white")
         screen.blit(score_text, score_text.get_rect(bottomright=(width - 15, height - 10)))
 
