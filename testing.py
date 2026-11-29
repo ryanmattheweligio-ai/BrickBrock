@@ -16,7 +16,7 @@ clock = pg.time.Clock()  # Controls the frame rate of the game
 # Stretch the background to fit the window size
 surface = pg.transform.scale(pg.image.load("../assets/background.jpg"), (width, height))
 heart_img = pg.image.load("../assets/heart.png")  # load once, not every frame
-score_font = pg.font.SysFont("Helvetica", 28)
+score_font = pg.font.SysFont("Helvetica", 40)
 
 # Brick grid settings (10 x 10 = 100 bricks)
 gap = 4
@@ -26,6 +26,7 @@ brick_w = (width - gap * (cols - 1)) // cols         # 124 px
 brick_h = (grid_height - gap * (rows - 1)) // rows   # 32 px
 grid_w = cols * brick_w + (cols - 1) * gap
 start_x = (width - grid_w) // 2
+start_y = 45
 
 # Power-up settings
 powerup_chance = 0.13  # 13% chance a broken brick drops a power-up
@@ -140,7 +141,7 @@ def build_bricks():
     powerup_group.empty()  # Remove any power-ups still falling
     for x in range(cols):  # 10 columns
         for y in range(rows):  # 10 rows, so 100 bricks in total
-            brick_group.add(Brick(start_x + x * (brick_w + gap), y * (brick_h + gap)))
+            brick_group.add(Brick(start_x + x * (brick_w + gap), start_y + y * (brick_h + gap)))
 
 
 # Keyboard variables
@@ -249,8 +250,8 @@ while flag:
         for i in range(lives):
             screen.blit(heart_img, heart_img.get_rect(bottomleft=(i * 21, height)))
 
-        score_text = score_font.render(f"Score: {score}", True, "white")
-        screen.blit(score_text, score_text.get_rect(bottomright=(width - 15, height - 10)))
+        score_text = score_font.render(f"Score: {score}", True, "black")
+        screen.blit(score_text, score_text.get_rect(topright=(width - 15, height - 10)))
 
         for b in ball_group.sprites():
             if b.rect.top >= height:  # the ball fell off the bottom
