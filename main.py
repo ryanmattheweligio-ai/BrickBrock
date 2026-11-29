@@ -1,200 +1,265 @@
-import pygame as pg   # import the pygame package
-
+import pygame as pg  # import the pygame package
+import random
 
 pg.init()  # Initializes all pygame modules
 
-
-# Creating a main window for the game
+# Main window
 width = 1280
 height = 720
-screen = pg.display.set_mode((width, height))  # This creates the main window
-screen.fill("#ADD8E6")  # Filled the main window with the colour
-pg.display.set_caption("Brick Breaker")  # Overwrite the default name 
-icon = pg.image.load("../assets/game_icon.png")  # Loads in an image from your working directory
-pg.display.set_icon(icon)   # Overwrite the default icon
+screen = pg.display.set_mode((width, height))
+pg.display.set_caption("Brick Breaker")
+icon = pg.image.load("../assets/game_icon.png")
+pg.display.set_icon(icon)
+
+clock = pg.time.Clock()  # Controls the frame rate of the game
+
+# Stretch the background to fit the window size
+surface = pg.transform.scale(pg.image.load("../assets/background.jpg"), (width, height))
+heart_img = pg.image.load("../assets/heart.png")  # load once, not every frame
+
+# Brick grid settings (10 x 10 = 100 bricks)
+gap = 4
+cols, rows = 10, 10
+grid_height = int(height * 0.5)                      # bricks cover the top half
+brick_w = (width - gap * (cols - 1)) // cols         # 124 px
+brick_h = (grid_height - gap * (rows - 1)) // rows   # 32 px
+grid_w = cols * brick_w + (cols - 1) * gap
+start_x = (width - grid_w) // 2
+
+# Power-up settings
+powerup_chance = 0.13  # 13% chance a broken brick drops a power-up
+size_boost = 1.3       # each power-up makes the ball 30% bigger
+max_ball_size = 2.0    # the ball can never get bigger than 2x its normal size
 
 
-clock = pg.time.Clock()  # Creates a clock object that controls the frame rate of the game
-
-
-
-surface = pg.image.load("../assets/background.jpg")  # Loads in my game screen
-
-
-
-# Creating a ball object
+# Create the ball object
 class Ball(pg.sprite.Sprite):
     def __init__(self):
         super().__init__()
-        self.image = pg.image.load("../assets/ball.png")  # Loads in an image for my ball
-        self.rect = self.image.get_rect(midbottom=(160, 442))  # Wraps a rect around the ball object and sets it's position
-        self.x_vel = 2  # initializing the ball's x velocity
-        self.y_vel = -2  # initializig the ball's y velocity
-        
+        image = pg.image.load("../assets/ball.png")
+        w, h = image.get_size()
+        # Keep the normal-size picture so we always resize from it (stays sharp)
+        self.base_image = pg.transform.scale(image, (w * 2, h * 2))  # twice as big
+        self.size = 1.0  # 1.0 = normal size
+        self.image = self.base_image
+        self.rect = self.image.get_rect(midbottom=(width // 2, height - 60))
+        self.x_vel = 3   # horizontal speed
+        self.y_vel = -3  # vertical speed (negative = up)
 
+    # Makes the ball bigger (called when the paddle catches a power-up)
+    def grow(self):
+        self.size = min(self.size * size_boost, max_ball_size)
+        w, h = self.base_image.get_size()
+        center = self.rect.center  # grow from the middle of the ball
+        self.image = pg.transform.scale(self.base_image, (int(w * self.size), int(h * self.size)))
+        self.rect = self.image.get_rect(center=center)
+        self.rect.clamp_ip(pg.Rect(0, 0, width, height))  # keep it inside the window
+
+    # Runs every frame
     def update(self):
-        self.rect.x += self.x_vel   # Moves to the right by default
-        self.rect.y += self.y_vel  # Moves up
+        self.rect.x += self.x_vel
+        self.rect.y += self.y_vel
 
-        if self.rect.x <= 0 or self.rect.x >= 300:  
-            self.x_vel *= -1  # Changes direction when it hits an edge
-        if self.rect.y <= 0:  
-            self.y_vel *= -1   # Changes driection when it hits the top
+        if self.rect.left <= 0 or self.rect.right >= width:
+            self.x_vel *= -1  # bounce off the side walls
+        if self.rect.top <= 0:
+            self.y_vel *= -1  # bounce off the top
 
-        if pg.sprite.spritecollide(ball, brick_group, dokill=True):
-            self.x_vel *= 1 
-            self.y_vel *= -1  # Change the y postion, move in the opposite direction
+        hit_bricks = pg.sprite.spritecollide(self, brick_group, dokill=True)
+        if hit_bricks:
+            self.y_vel *= -1  # hit a brick: remove it and reverse direction
+            for brick in hit_bricks:
+                if random.random() < powerup_chance:  # chance to drop a power-up
+                    powerup_group.add(PowerUp(brick.rect.centerx, brick.rect.centery))
 
-        if pg.sprite.collide_mask(ball,paddle):
-            self.x_vel *= 1
-            self.y_vel *= -1 # Move in opposite direction on collision with the paddle
+        if pg.sprite.collide_mask(self, paddle):
+            self.y_vel = -abs(self.y_vel)  # always bounce upward off the paddle
 
-# Creating a paddle object 
+
+# Create the paddle object
 class Paddle(pg.sprite.Sprite):
     def __init__(self):
         super().__init__()
-        self.image = pg.image.load("../assets/paddle3.png")
-        self.image = pg.transform.scale(self.image, (180, 30)) 
-        self.rect = self.image.get_rect(midbottom=(640, 680))
-        
+        image = pg.image.load("../assets/paddle3.png")
+        w, h = image.get_size()
+        self.image = pg.transform.scale(image, (w * 2, h * 2))  # twice as big
+        self.rect = self.image.get_rect(midbottom=(width // 2, height - 14))
 
     def movement(self):
-        if pressed_left:  # If left Navigation key is pressed
-            if self.rect.x > -12: # Checks if it is not at the left edge of the screen
-                self.rect.x -= 2  # Moves the paddle to the left
+        if pressed_left and self.rect.left > 0:
+            self.rect.x -= 8
+        if pressed_right and self.rect.right < width:
+            self.rect.x += 8
 
-        if pressed_right:  # If right Navigation key is pressed
-            if self.rect.x < 233: # Checks if it is not at the right edge of the screen
-                self.rect.x += 2  # Moves the paddle to the left
 
 # Create a brick object
+# Modifies the Color in any order so that it could appear in any brick
+colors = ["#ae4308", "#e63946", "#f4a261", "#2a9d8f", "#457b9d"]
+
 class Brick(pg.sprite.Sprite):
     def __init__(self, x, y):
         super().__init__()
-        self.image = pg.Surface((100, 30))
-        self.image.fill("#ae4308")
-        self.rect = self.image.get_rect()
-        self.rect.topleft = [x, y]
+        self.image = pg.Surface((brick_w, brick_h))
+        self.image.fill(random.choice(colors))  # picks one colour from the list
+        self.rect = self.image.get_rect(topleft=(x, y))
+
+
+# Big Ball Powerup: makes the ball bigger so it hits more bricks
+class PowerUp(pg.sprite.Sprite):
+    def __init__(self, x, y):
+        super().__init__()
+        self.image = pg.Surface((30, 30), pg.SRCALPHA)
+        pg.draw.circle(self.image, "cyan", (15, 15), 15)
+        self.rect = self.image.get_rect(center=(x, y))
+
+    def update(self):
+        self.rect.y += 4  # fall down
+        if self.rect.top > height:
+            self.kill()  # missed it, remove it
+
+
+brick_group = pg.sprite.Group()    # Created once, so the Ball class can always see it
+powerup_group = pg.sprite.Group()  # holds all falling power-ups
+
+
+# Builds the bricks. It is a function so we can call it again when the player tries again
+def build_bricks():
+    brick_group.empty()    # Remove any bricks left over from the last round
+    powerup_group.empty()  # Remove any power-ups still falling
+    for x in range(cols):  # 10 columns
+        for y in range(rows):  # 10 rows, so 100 bricks in total
+            brick_group.add(Brick(start_x + x * (brick_w + gap), y * (brick_h + gap)))
+
 
 # Keyboard variables
 pressed_left = False
 pressed_right = False
 
 # The game loop variables
-active = False 
-ball_active = False 
+active = False
+ball_active = False
 paddle_active = False
 running = False
+won = False  # True when all the bricks are gone, which shows the You Win screen
 
 # Lives counter
-lives = 3  
+lives = 3
 
 # Main loop variable
 flag = True
 
-brick_group = pg.sprite.Group()  # Synonymous to creating a list that stores the brick object
+build_bricks()  # Make the bricks for the first round
 
-gap = 10  # The space between bricks
-for x in range(6):  # Create 2 horizontal bricks left alligned
-    for y in range(6):  # Create 6 vertical bricks
-        brick = Brick((50 * x) + (gap * x), (20 * y) + (gap * y))
-        brick_group.add(brick)
-
-for x in range(4, 6): # Create 2 horizontal bricks right alligned
-    for y in range(6):
-        brick = Brick((50 * x) + (gap * x), (20 * y) + (gap * y))
-        brick_group.add(brick)
-
-# My Main loop
+# Main loop
 while flag:
-    for event in pg.event.get():  # Checks for the events
-        if event.type == pg.KEYDOWN:  # If keyboard is pressed down
-            if event.key == pg.K_LEFT:  # Check if left navigation key is pressed
-                pressed_left = True  # Move the paddle left
-            elif event.key == pg.K_RIGHT:  # Check if right navigation key is pressed
-                pressed_right = True  # Move the paddle right
-                
-            elif event.key == pg.K_SPACE:  # Check if space key is pressed
-                if not active:
-                    active = True  # Start main game loop
+    for event in pg.event.get():
+        if event.type == pg.KEYDOWN:
+            if event.key == pg.K_LEFT:
+                pressed_left = True
+            elif event.key == pg.K_RIGHT:
+                pressed_right = True
+            elif event.key == pg.K_SPACE:
+                if not active and not won:  # Space does nothing on the You Win screen
+                    active = True
                     running = True
-                    ball = Ball()  # initialize the ball object
-                    ball_group = pg.sprite.GroupSingle()  # Makes a single grouped sprite (independent)
-                    ball_group.add(ball)
-                    paddle = Paddle()  # initialize paddle object
+                    ball_group = pg.sprite.Group()
+                    ball_group.add(Ball())  # a new ball always starts at normal size
+                    paddle = Paddle()
+                    powerup_group.empty()
+            elif event.key == pg.K_RETURN:
+                if won:  # Enter on the You Win screen means try again
+                    # Reset everything back to the start
+                    won = False  # Leave the You Win screen
+                    active = False  # Go back to the start screen
+                    running = False  # Shows "Hit Space to Start Game" again
+                    ball_active = False
+                    paddle_active = False
+                    lives = 3  # Give back all 3 lives
+                    build_bricks()  # Bring back all 100 bricks
+                else:  # Otherwise Enter launches the ball like before
+                    ball_active = True
+                    paddle_active = True
 
-            elif event.key == pg.K_RETURN:  # If Enter key pressed
-                ball_active = True  # Set ball moveming
-                paddle_active = True  # Set paddle movement active
+        elif event.type == pg.KEYUP:
+            if event.key == pg.K_LEFT:
+                pressed_left = False
+            elif event.key == pg.K_RIGHT:
+                pressed_right = False
 
-        elif event.type == pg.KEYUP:  # If user releases key
-            if event.key == pg.K_LEFT:  # If user releases left key
-                pressed_left = False  # Stop moving paddle left
-            elif event.key == pg.K_RIGHT: # If user releases right key
-                pressed_right = False # Stop moving paddle right
-
-        if event.type == pg.QUIT:  # If user clicks quit button on the window
-            flag = False  # End the program
-
-    # My game loop
-    if active:
-        if ball_active:  # If ball moving
-            ball.update()  # Move the ball and detect collisions
-        if paddle_active:   # If paddle movement active
-            paddle.movement()  # Allow for paddle movement
-
-    
-        if len(brick_group) == 0:  # If there is no brick left on the screen
-            flag = False  # End Program
-
-        screen.blit(surface,(0,0))  # Place the background on the screen
-
-        screen.blit(paddle.image, paddle.rect)  # Display the paddle on the screen
-
-        ball_group.draw(screen)  # Display the ball on the screen
-
-        brick_group.draw(screen)  # Display the bricks on the screen
-
-        if not ball_active:  # If ball is not moving
-            # Display this message
-            font = pg.font.SysFont("Verdana", 30)
-            text = font.render("Hit Enter to Start", True, "red")
-            text_rect = text.get_rect(center=(160, 240))
-            screen.blit(text, text_rect)
-
-        live = pg.image.load("../assets/heart.png") # Load heart image
-        for i in range(lives):  # Display an heart for each life user has
-                x = (i * 21)
-                live_rect = live.get_rect(bottomleft=(x, 480))
-                screen.blit(live, live_rect)
-
-        if ball.rect.y >= 427:  # If the ball hits the bottom of my game screen
-            lives -= 1  # Reduce the number of lives the user has
-            active = False   # Stop game loop
-
-
-    else:  # If not in game loop
-        ball_active = False  # Stop the ball from moving
-        paddle_active = False  # Stop the paddle from moving
-
-        font = pg.font.SysFont("Helvetica", 25)
-        text1 = font.render("Hit Space to Retry", True, "red")
-        text1_rect = text1.get_rect(center=(150, 240))
-
-        text2 = font.render("Hit Space to Start Game", True, "red")
-        text2_rect = text2.get_rect(center=(150, 240))
-        
-        # if game loop ends but game active, that is the ball hits the bottom of the game screen
-        screen.fill("#ADD8E6")
-        screen.blit(text1, text1_rect)  # Display hit space to retry
-
-        if not running:  # If game has not been started
-            # Display Hit Space to Start Game
-            screen.fill("#ADD8E6")
-            screen.blit(text2, text2_rect)
-
-        if lives < 0:  # If there are no more lives
+        if event.type == pg.QUIT:
             flag = False
 
-    pg.display.update()  # Updates what's displayed on the window
-    clock.tick(60)  #  Controls the number of frames displayed per second
+    if won:
+        # You win screen (checked first so it takes over the whole window)
+        screen.fill("#ADD8E6")  # Clear the screen with the light blue colour
+        font = pg.font.SysFont("Helvetica", 70)  # Big font for the title
+        win_text = font.render("You Win!", True, "green")
+        # Place the title in the middle of the screen, slightly above the centre
+        screen.blit(win_text, win_text.get_rect(center=(width // 2, height // 2 - 40)))
+
+        font = pg.font.SysFont("Helvetica", 35)  # Smaller font for the instruction
+        again_text = font.render("Press Enter to Try Again", True, "red")
+        # Place the instruction below the title
+        screen.blit(again_text, again_text.get_rect(center=(width // 2, height // 2 + 40)))
+
+    elif active:
+        # Game loop
+        if ball_active:
+            ball_group.update()
+        if paddle_active:
+            paddle.movement()
+
+        if ball_active:
+            powerup_group.update()  # makes the power-ups fall
+            # Paddle caught a power-up: the ball gets bigger
+            if pg.sprite.spritecollide(paddle, powerup_group, dokill=True):
+                for b in ball_group.sprites():
+                    b.grow()
+
+        if len(brick_group) == 0:  # no bricks left: you win
+            won = True  # Switch to the You Win screen on the next frame
+            active = False  # Stop the game loop
+
+        screen.blit(surface, (0, 0))
+        screen.blit(paddle.image, paddle.rect)
+        ball_group.draw(screen)
+        brick_group.draw(screen)
+        powerup_group.draw(screen)
+
+        if not ball_active:
+            font = pg.font.SysFont("Verdana", 40)
+            text = font.render("Hit Enter to Start", True, "red")
+            screen.blit(text, text.get_rect(center=(width // 2, int(height * 0.65))))
+
+        for i in range(lives):
+            screen.blit(heart_img, heart_img.get_rect(bottomleft=(i * 21, height)))
+
+        for b in ball_group.sprites():
+            if b.rect.top >= height:  # the ball fell off the bottom
+                b.kill()
+
+        if len(ball_group) == 0 and not won:  # the ball is gone: lose a life
+            lives -= 1
+            active = False
+
+    else:
+        ball_active = False
+        paddle_active = False
+
+        font = pg.font.SysFont("Helvetica", 35)
+        text1 = font.render("Hit Space to Retry", True, "red")
+        text2 = font.render("Hit Space to Start Game", True, "red")
+        center = (width // 2, height // 2)
+
+        screen.fill("#ADD8E6")
+        screen.blit(text1, text1.get_rect(center=center))
+
+        if not running:
+            screen.fill("#ADD8E6")
+            screen.blit(text2, text2.get_rect(center=center))
+
+        if lives < 0:
+            flag = False
+
+    pg.display.update()
+    clock.tick(60)
