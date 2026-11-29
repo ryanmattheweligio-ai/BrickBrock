@@ -57,6 +57,7 @@ class Ball(pg.sprite.Sprite):
 
     # Runs every frame
     def update(self):
+        global score
         self.rect.x += self.x_vel
         self.rect.y += self.y_vel
 
@@ -69,6 +70,7 @@ class Ball(pg.sprite.Sprite):
         if hit_bricks:
             self.y_vel *= -1  # hit a brick: remove it and reverse direction
             for brick in hit_bricks:
+                score += brick.points
                 if random.random() < powerup_chance:  # chance to drop a power-up
                     powerup_group.add(PowerUp(brick.rect.centerx, brick.rect.centery))
 
@@ -97,12 +99,19 @@ class Paddle(pg.sprite.Sprite):
 colors = ["#ae4308", "#e63946", "#f4a261", "#2a9d8f", "#457b9d"]
 points = {
     "#ae4308": 5,
-    "#e63946": 
+    "#e63946": 10,
+    "#f4a261": 15,
+    "#2a9d8f": 20,
+    "#457b9d": 35
+}
+
 class Brick(pg.sprite.Sprite):
     def __init__(self, x, y):
         super().__init__()
         self.image = pg.Surface((brick_w, brick_h))
-        self.image.fill(random.choice(colors))  # picks one colour from the list
+        color = random.choice(colors)
+        self.image.fill(color)  # picks one colour from the list
+        self.points = points[color]
         self.rect = self.image.get_rect(topleft=(x, y))
 
 
@@ -147,6 +156,8 @@ won = False  # True when all the bricks are gone, which shows the You Win screen
 # Lives counter
 lives = 3
 
+score = 0
+
 # Main loop variable
 flag = True
 
@@ -177,6 +188,7 @@ while flag:
                     ball_active = False
                     paddle_active = False
                     lives = 3  # Give back all 3 lives
+                    score = 0
                     build_bricks()  # Bring back all 100 bricks
                 else:  # Otherwise Enter launches the ball like before
                     ball_active = True
@@ -235,6 +247,10 @@ while flag:
 
         for i in range(lives):
             screen.blit(heart_img, heart_img.get_rect(bottomleft=(i * 21, height)))
+
+        score_font = pg.font.SysFont("Helvetica", 28)
+        score_text = score_font.render(f"Score: {score}", True, "white")
+        screen.blit(score_text, score_text.get_rect(bottomright=(width - 15, height - 10)))
 
         for b in ball_group.sprites():
             if b.rect.top >= height:  # the ball fell off the bottom
