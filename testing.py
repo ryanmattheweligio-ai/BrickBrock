@@ -16,7 +16,7 @@ clock = pg.time.Clock()  # Controls the frame rate of the game
 # Stretch the background to fit the window size
 surface = pg.transform.scale(pg.image.load("../assets/background.jpg"), (width, height))
 heart_img = pg.image.load("../assets/heart.png")  # load once, not every frame
-score_font = pg.font.SysFont("Helvetica", 40)
+score_font = pg.font.SysFont("Helvetica", 30)
 
 # Brick grid settings (10 x 10 = 100 bricks)
 gap = 4
