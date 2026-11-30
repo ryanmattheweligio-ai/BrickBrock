@@ -8,15 +8,26 @@ width = 1280
 height = 720
 screen = pg.display.set_mode((width, height))
 pg.display.set_caption("Brick Breaker")
-icon = pg.image.load("../assets/game_icon.png")
+icon = pg.image.load("../assets/Ball_icon.png")
 pg.display.set_icon(icon)
 
 clock = pg.time.Clock()  # Controls the frame rate of the game
 
 # Stretch the background to fit the window size
-surface = pg.transform.scale(pg.image.load("../assets/background.jpg"), (width, height))
+surface = pg.transform.scale(pg.image.load("../assets/Notebook.jpg"), (width, height))
 heart_img = pg.image.load("../assets/heart.png")  # load once, not every frame
 score_font = pg.font.SysFont("Helvetica", 30)
+# SOunds: Paddle hit, Brick Hit, Lose life:
+paddle_sound = pg.mixer.Sound("../assets/paddle_hit.mp3")
+brick_sound = pg.mixer.Sound("../assets/Brick_hit.mp3")
+hurt_sound = pg.mixer.Sound("../assets/Hurt_sound.mp3")
+
+# Sprite sheet: load the whole picture once, then cut pieces out of it
+# (convert_alpha() must come AFTER set_mode)
+sheet = pg.image.load("../assets/breakout_pieces.png").convert_alpha()
+# pg.Rect(x, y, width, height): x and y are the top-left corner of the piece
+# If the cut looks off, change these four numbers by 1 or 2 pixels
+blue_paddle = sheet.subsurface(pg.Rect(9, 151, 63, 20)).copy()
 
 # Brick grid settings (10 x 10 = 100 bricks)
 gap = 4
@@ -26,7 +37,7 @@ brick_w = (width - gap * (cols - 1)) // cols         # 124 px
 brick_h = (grid_height - gap * (rows - 1)) // rows   # 32 px
 grid_w = cols * brick_w + (cols - 1) * gap
 start_x = (width - grid_w) // 2
-start_y = 45
+start_y = 45  # leaves room at the top for the score
 
 # Power-up settings
 powerup_chance = 0.13  # 13% chance a broken brick drops a power-up
@@ -45,8 +56,8 @@ class Ball(pg.sprite.Sprite):
         self.size = 1.0  # 1.0 = normal size
         self.image = self.base_image
         self.rect = self.image.get_rect(midbottom=(width // 2, height - 60))
-        self.x_vel = 3   # horizontal speed
-        self.y_vel = -3  # vertical speed (negative = up)
+        self.x_vel = 5   # horizontal speed
+        self.y_vel = -5  # vertical speed (negative = up)
 
     # Makes the ball bigger (called when the paddle catches a power-up)
     def grow(self):
@@ -70,6 +81,7 @@ class Ball(pg.sprite.Sprite):
 
         hit_bricks = pg.sprite.spritecollide(self, brick_group, dokill=True)
         if hit_bricks:
+            brick_sound.play()
             self.y_vel *= -1  # hit a brick: remove it and reverse direction
             for brick in hit_bricks:
                 score += brick.points
@@ -77,6 +89,8 @@ class Ball(pg.sprite.Sprite):
                     powerup_group.add(PowerUp(brick.rect.centerx, brick.rect.centery))
 
         if pg.sprite.collide_mask(self, paddle):
+            if self.y_vel > 0:  # only when the ball is coming down, so it plays once per hit
+                paddle_sound.play()
             self.y_vel = -abs(self.y_vel)  # always bounce upward off the paddle
 
 
@@ -84,7 +98,7 @@ class Ball(pg.sprite.Sprite):
 class Paddle(pg.sprite.Sprite):
     def __init__(self):
         super().__init__()
-        image = pg.image.load("../assets/paddle3.png")
+        image = blue_paddle  # cut from the sprite sheet
         w, h = image.get_size()
         self.image = pg.transform.scale(image, (w * 2, h * 2))  # twice as big
         self.rect = self.image.get_rect(midbottom=(width // 2, height - 14))
@@ -243,7 +257,7 @@ while flag:
         powerup_group.draw(screen)
 
         if not ball_active:
-            font = pg.font.SysFont("Verdana", 40)
+            font = pg.font.SysFont("Times New Roman", 40)
             text = font.render("Hit Enter to Start", True, "red")
             screen.blit(text, text.get_rect(center=(width // 2, int(height * 0.65))))
 
@@ -254,7 +268,8 @@ while flag:
         screen.blit(score_text, score_text.get_rect(topright=(width - 15, 10)))
 
         for b in ball_group.sprites():
-            if b.rect.top >= height:  # the ball fell off the bottom
+            if b.rect.top >= height:
+                hurt_sound.play()# the ball fell off the bottom
                 b.kill()
 
         if len(ball_group) == 0 and not won:  # the ball is gone: lose a life
@@ -265,16 +280,16 @@ while flag:
         ball_active = False
         paddle_active = False
 
-        font = pg.font.SysFont("Helvetica", 35)
+        font = pg.font.SysFont("Times New Roman", 35, bold=True)
         text1 = font.render("Hit Space to Retry", True, "red")
         text2 = font.render("Hit Space to Start Game", True, "red")
         center = (width // 2, height // 2)
 
-        screen.fill("#ADD8E6")
+        screen.blit(surface, (0, 0))
         screen.blit(text1, text1.get_rect(center=center))
 
         if not running:
-            screen.fill("#ADD8E6")
+            screen.blit(surface, (0, 0))
             screen.blit(text2, text2.get_rect(center=center))
 
         if lives < 0:
